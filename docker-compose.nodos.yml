@@ -1,0 +1,47 @@
+services:
+  nodo-servidor-bd:
+    image: postgres:14
+    container_name: gym-nodo2-servidor
+    environment:
+      POSTGRES_DB: gimnasio_db
+      POSTGRES_USER: gimnasio_user
+      POSTGRES_PASSWORD: gimnasio_pass
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    networks:
+      red_gym:
+        ipv4_address: 172.28.0.20
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gimnasio_user -d gimnasio_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nodo-cliente-web:
+    build:
+      context: .
+      dockerfile: Dockerfile.cliente
+    container_name: gym-nodo1-cliente
+    depends_on:
+      nodo-servidor-bd:
+        condition: service_healthy
+    environment:
+      DB_HOST: 172.28.0.20
+      DB_PORT: "5432"
+      DB_NAME: gimnasio_db
+      DB_USER: gimnasio_user
+      DB_PASS: gimnasio_pass
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/html
+    networks:
+      red_gym:
+        ipv4_address: 172.28.0.10
+
+networks:
+  red_gym:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
