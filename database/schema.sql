@@ -108,3 +108,105 @@ SELECT
 FROM members m
 WHERE m.email = 'juan.perez@email.com'
 AND NOT EXISTS (SELECT 1 FROM weekly_diets WHERE member_id = m.id);
+
+-- ============================================================================
+-- MÓDULO 1: Servicios del Gimnasio
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS services (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    price DECIMAL(10, 2) NOT NULL CHECK (price >= 0),
+    duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
+    description TEXT,
+    status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO services (name, category, price, duration_minutes, description, status)
+SELECT 'Evaluación Física Integral', 'Valoración', 25.00, 45, 'Medición de IMC, porcentaje graso y postura', 'active'
+WHERE NOT EXISTS (SELECT 1 FROM services WHERE name = 'Evaluación Física Integral');
+
+INSERT INTO services (name, category, price, duration_minutes, description, status)
+SELECT 'Entrenamiento Personalizado', 'Entrenamiento', 35.00, 60, 'Sesión individual con entrenador certificado', 'active'
+WHERE NOT EXISTS (SELECT 1 FROM services WHERE name = 'Entrenamiento Personalizado');
+
+-- ============================================================================
+-- MÓDULO 2: Casilleros
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS lockers (
+    id SERIAL PRIMARY KEY,
+    locker_number VARCHAR(20) UNIQUE NOT NULL,
+    zone VARCHAR(50) NOT NULL,
+    size VARCHAR(20) NOT NULL CHECK (size IN ('small', 'medium', 'large')),
+    member_id INTEGER REFERENCES members(id) ON DELETE SET NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'available' CHECK (status IN ('available', 'occupied', 'maintenance')),
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO lockers (locker_number, zone, size, member_id, status, notes)
+VALUES
+    ('C-101', 'Vestidor Hombres', 'medium', 1, 'occupied', 'Asignado con llave duplicada'),
+    ('C-102', 'Vestidor Hombres', 'large', NULL, 'available', 'Disponible'),
+    ('C-201', 'Vestidor Mujeres', 'medium', 2, 'occupied', 'Asignado mensual')
+ON CONFLICT (locker_number) DO NOTHING;
+
+-- ============================================================================
+-- MÓDULO 3: Rutinas de Ejercicios
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS workout_routines (
+    id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    instructor_name VARCHAR(100) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    level VARCHAR(20) NOT NULL CHECK (level IN ('beginner', 'intermediate', 'advanced')),
+    goal VARCHAR(100) NOT NULL,
+    days_per_week INTEGER NOT NULL CHECK (days_per_week BETWEEN 1 AND 7),
+    exercises TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO workout_routines (member_id, instructor_name, name, level, goal, days_per_week, exercises)
+SELECT 1, 'Pedro Rodríguez', 'Fuerza Tren Superior e Inferior', 'intermediate', 'Hipertrofia muscular', 4,
+       'Día 1: Press banca 4x10, Remo con barra 4x10 | Día 2: Sentadilla 4x8, Peso muerto 3x8'
+WHERE NOT EXISTS (SELECT 1 FROM workout_routines WHERE name = 'Fuerza Tren Superior e Inferior');
+
+-- ============================================================================
+-- MÓDULO 5: Control de Accesos
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS gym_accesses (
+    id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    access_type VARCHAR(20) NOT NULL CHECK (access_type IN ('entry', 'exit')),
+    zone VARCHAR(60) NOT NULL,
+    access_method VARCHAR(20) NOT NULL CHECK (access_method IN ('card', 'qr', 'biometric', 'manual')),
+    access_time TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO gym_accesses (member_id, access_type, zone, access_method, notes)
+SELECT 1, 'entry', 'Sala de Pesas', 'qr', 'Ingreso sin novedad'
+WHERE NOT EXISTS (SELECT 1 FROM gym_accesses WHERE member_id = 1 AND zone = 'Sala de Pesas');
+
+-- ============================================================================
+-- MÓDULO 6: Productos del Gimnasio
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS products (
+    id SERIAL PRIMARY KEY,
+    sku VARCHAR(40) UNIQUE NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    category VARCHAR(30) NOT NULL CHECK (category IN ('supplement', 'beverage', 'accessory', 'apparel')),
+    price DECIMAL(10, 2) NOT NULL CHECK (price >= 0),
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO products (sku, name, category, price, stock, description)
+VALUES
+    ('PROD-001', 'Proteína Whey 2 lb', 'supplement', 58.00, 15, 'Aislado de suero sabor vainilla'),
+    ('PROD-002', 'Bebida Isotónica 500ml', 'beverage', 2.50, 40, 'Hidratación con electrolitos'),
+    ('PROD-003', 'Guantes de Entrenamiento', 'accessory', 18.00, 12, 'Muñequera reforzada talla M/L')
+ON CONFLICT (sku) DO NOTHING;

@@ -31,7 +31,7 @@ $days = [
         <label for="member_id">Miembro *</label>
         <select id="member_id" name="member_id" class="form-control" required>
             <?php foreach ($members as $member): ?>
-                <option value="<?php echo htmlspecialchars((string) $member['id'], ENT_QUOTES, 'UTF-8'); ?>" <?php echo ((int) $diet['member_id'] === (int) $member['id']) ? 'selected' : ''; ?>>
+                <option value="<?php echo htmlspecialchars((string) $member['id'], ENT_QUOTES, 'UTF-8'); ?>" <?php if ((int) $diet['member_id'] === (int) $member['id']): ?>selected<?php endif; ?>>
                     <?php echo htmlspecialchars((string) $member['name'] . ' (' . $member['email'] . ')', ENT_QUOTES, 'UTF-8'); ?>
                 </option>
             <?php endforeach; ?>
@@ -47,9 +47,9 @@ $days = [
     <div class="form-group">
         <label for="goal">Objetivo Nutricional *</label>
         <select id="goal" name="goal" class="form-control" required>
-            <option value="deficit" <?php echo ((string) $diet['goal'] === 'deficit') ? 'selected' : ''; ?>>Déficit calórico</option>
-            <option value="maintenance" <?php echo ((string) $diet['goal'] === 'maintenance') ? 'selected' : ''; ?>>Mantenimiento</option>
-            <option value="hypertrophy" <?php echo ((string) $diet['goal'] === 'hypertrophy') ? 'selected' : ''; ?>>Hipertrofia</option>
+            <option value="deficit" <?php if ((string) $diet['goal'] === 'deficit'): ?>selected<?php endif; ?>>Déficit calórico</option>
+            <option value="maintenance" <?php if ((string) $diet['goal'] === 'maintenance'): ?>selected<?php endif; ?>>Mantenimiento</option>
+            <option value="hypertrophy" <?php if ((string) $diet['goal'] === 'hypertrophy'): ?>selected<?php endif; ?>>Hipertrofia</option>
         </select>
     </div>
 
